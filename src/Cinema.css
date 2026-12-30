@@ -66,3 +66,10 @@
 .cinema .orbit {backface-visibility:hidden}
 @media(max-width:850px){.cinema{margin-top:-69px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Keep scrolling independent of hover transitions. */
+.hero-product {transition-property:border-color,box-shadow}
+#conteudo,.site-footer {overflow-x:clip}
+@media(prefers-reduced-motion:reduce){
+ .cinema:not(.paused) .top:after{animation:soft-light 3s ease-in-out infinite alternate}
+ @keyframes soft-light{from{opacity:.04}to{opacity:.8}}
+}
