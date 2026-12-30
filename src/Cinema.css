@@ -105,3 +105,34 @@ body{overflow-x:clip}
  .cinema .top img{filter:none}
  .cinema .bottom{box-shadow:inset 0 0 10px #9ef9ff,0 8px 0 #022498,0 12px 0 #001567,-12px 22px 32px #0252b958}
 }
+
+/* Reveal the entire card once its leading edge is comfortably in view. */
+[data-reveal=below]:not(:focus-within),[data-reveal=above]:not(:focus-within){opacity:0}
+[data-reveal=card]:not(:focus-within){
+  animation:claumann-card-in 820ms cubic-bezier(.19,.72,.22,1) var(--reveal-delay,0ms) backwards;
+}
+[data-reveal=text]:not(:focus-within){
+  animation:claumann-text-in 520ms ease-out var(--reveal-delay,0ms) backwards;
+}
+@keyframes claumann-card-in {
+  from {
+    opacity:0;
+    transform:perspective(1050px) translate3d(calc(var(--reveal-side)*72px),calc(var(--reveal-direction)*86px),-185px)
+      rotateY(calc(var(--reveal-side)*-31deg)) rotateX(calc(var(--reveal-direction)*15deg)) rotateZ(calc(var(--reveal-side)*3deg));
+  }
+  64% {opacity:1}
+  to {opacity:1;transform:perspective(1050px) translate3d(0,0,0) rotateY(0) rotateX(0) rotateZ(0)}
+}
+@keyframes claumann-text-in {
+  from {opacity:.12;transform:translateY(calc(var(--reveal-direction)*25px))}
+  to {opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+ [data-reveal=card]:not(:focus-within),[data-reveal=text]:not(:focus-within){
+   animation-name:claumann-fade-in;animation-duration:600ms;
+ }
+ @keyframes claumann-fade-in {from{opacity:.05}to{opacity:1}}
+}
+@media print {
+ [data-reveal]{animation:none!important;opacity:1!important;transform:none!important}
+}
