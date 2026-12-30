@@ -1,3 +1,4 @@
+import Cinema from "./Cinema";
 import { useRef, useState } from "react";
 import { ArrowRight, BarChart3, CalendarCheck, Check, ClipboardList, Factory, Globe, Mail, Menu, MessageCircle, Monitor, Package, Play, Settings, ShieldCheck, Smartphone, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -80,11 +81,11 @@ function Header() {
 }
 
 function Hero() {
-  return <section id="inicio" className="hero">
+  return <section id="solucoes" className="hero">
     <div className="container">
       <div className="hero-heading">
         <p className="eyebrow"><span/> Tecnologia aplicada à gestão</p>
-        <h1>Gestão inteligente para <span>quem produz e quem vende.</span></h1>
+        <h2>Gestão inteligente para <span>quem produz e quem vende.</span></h2>
         <p>Do chão de fábrica à revenda de veículos, a Claumann conecta pessoas, processos e informações em sistemas criados para a rotina do seu negócio.</p>
       </div>
       <div className="hero-products">
@@ -201,6 +202,7 @@ function App() {
     <a href="#conteudo" className="skip-link">Ir para o conteúdo</a>
     <Header />
     <main id="conteudo">
+      <Cinema />
       <Hero />
       <div id="videos"><div id="funcionalidades">
         <ProductSection product="industrial" onPlans={() => setSelectedPlan("industrial")} videoRef={industrialVideo} onPlay={() => autoVideo.current?.pause()}/>
@@ -214,3 +216,4 @@ function App() {
   </>;
 }
 export default App;
+
