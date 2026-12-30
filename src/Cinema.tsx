@@ -28,24 +28,36 @@ export default function Cinema(){
    tx=12*(e.clientX/innerWidth-.5)
    ty=9*(.5-e.clientY/innerHeight)
   }
+  function measureStage(){
+   const rect=scene.getBoundingClientRect()
+   const width=art.offsetWidth, height=stage.offsetHeight
+   return {
+    top:rect.top+window.scrollY, height:rect.height, span:rect.height-height,
+    w:stack.offsetWidth,width,
+    centreX:stage.clientWidth/2-art.offsetLeft-width/2,
+    centreY:Math.min(innerHeight,height)*.48-art.offsetTop-art.offsetHeight/2
+   }
+  }
+  let geometry=measureStage()
+  function refreshStage(){geometry=measureStage();update()}
+  const sizes=new ResizeObserver(refreshStage)
+  sizes.observe(scene)
+  sizes.observe(stage)
   function draw(now:number){
    frame=0
-   const rect=scene.getBoundingClientRect()
-   if(rect.bottom<=0||rect.top>innerHeight){last=0;return}
-   const w=stack.offsetWidth, width=art.offsetWidth, span=rect.height-stage.offsetHeight
-   const target=!paused&&span>2?clamp(-rect.top/span):0
+   const {top,height,span,w,width,centreX,centreY}=geometry
+   const offset=window.scrollY-top
+   if(offset>=height||offset < -innerHeight){last=0;return}
+   const target=!paused&&span>2?clamp(offset/span):0
    const phone=mobile.matches||landscape.matches
-   // Centre the orbit on the viewport even when Safari changes toolbar height.
-   const centreX=stage.clientWidth/2-art.offsetLeft-width/2
-   const centreY=Math.min(innerHeight,stage.offsetHeight)*.48-art.offsetTop-art.offsetHeight/2
    start??=now
    const dt=Math.max(0,now-last)
-   const lag=(target-camera)*Math.exp(-dt/40)
+   const lag=(target-camera)*Math.exp(-dt/(phone?26:40))
    camera=(!last||gentle.matches||Math.abs(lag)>.35)?target:target-Math.max(-.06,Math.min(.06,lag))
    last=now
    const time=Math.max(0,(now-start)/1000)
    const orbit=ease(camera,0,.56), dive=ease(camera,.5,1), leave=ease(camera,.01,.32)
-   const intro=paused?1:ease(time,0,phone?2.35:1.9)
+   const intro=paused?1:ease(time,0,phone?1.75:1.9)
    const entrance=(1-intro)*(1-ease(camera,0,.28))*(gentle.matches?.13:1)
    const zoom=phone&&!paused&&!gentle.matches?Math.sin(intro*Math.PI)*(1-orbit):0
    const drift=paused?0:Math.sin(time*1.32)*(gentle.matches?.10:1)
@@ -69,21 +81,22 @@ export default function Cinema(){
    copy.style.opacity=String((1-leave)*(1-.55*entrance))
    copy.style.visibility=leave>=1?'hidden':''
    hint.style.opacity=String(1-leave)
-   if(!paused)update()
+   if(!paused&&(!gentle.matches||intro<1))update()
   }
-  function resume(){last=0;start=undefined;update()}
+  function resume(e:PageTransitionEvent){if(e.persisted){last=0;start=undefined}refreshStage()}
   update()
   window.addEventListener('pageshow',resume)
-  window.visualViewport?.addEventListener('resize',update)
-  window.addEventListener('resize',update)
+  window.visualViewport?.addEventListener('resize',refreshStage)
+  window.addEventListener('resize',refreshStage)
   window.addEventListener('scroll',update,{passive:true})
   window.addEventListener('pointermove',pointer)
   gentle.addEventListener('change',update)
   return ()=>{
    cancelAnimationFrame(frame)
+   sizes.disconnect()
    window.removeEventListener('pageshow',resume)
-   window.visualViewport?.removeEventListener('resize',update)
-   window.removeEventListener('resize',update)
+   window.visualViewport?.removeEventListener('resize',refreshStage)
+   window.removeEventListener('resize',refreshStage)
    window.removeEventListener('scroll',update)
    window.removeEventListener('pointermove',pointer)
    gentle.removeEventListener('change',update)
@@ -115,6 +128,7 @@ export default function Cinema(){
     const exit=1-ease(offset+height,45,Math.min(h*.36,height*.65+45))
     const progress=enter-exit
     const strength=Math.abs(progress)
+    if(strength<.001&&!el.style.transform)continue
     const video=large?el.querySelector('video'):null
     const fixed=el.matches(':focus-within')||(video&&!video.paused)
     if(fixed||strength<.001){
