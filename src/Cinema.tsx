@@ -107,40 +107,72 @@ export default function Cinema(){
   if(paused)return
   const reduced=matchMedia('(prefers-reduced-motion:reduce)')
   const selector='.hero-heading,.hero-product,.hero-footer,.product-copy,.video-panel,.feature,.section-heading,.plan-card,.plans-footnote,.contact-card,.footer-grid > div,.footer-bottom'
-  let frame=0
-  // Use layout coordinates so the transform never feeds back into its own progress.
+  let frame=0, lastFrame=0
+  const cardSelector='.hero-product,.video-panel,.feature,.plan-card,.contact-card'
+  // Track the actual row, so a single-column phone layout never waits for a neighbour.
   function measure(){
    const items=Array.from(document.querySelectorAll<HTMLElement>(selector))
+   const rows=new Map<HTMLElement,Map<number,number>>()
    return items.map((el,i)=>{
     let top=0
     for(let parent:HTMLElement|null=el;parent;parent=parent.offsetParent as HTMLElement|null)top+=parent.offsetTop
-    return {el,top,height:el.offsetHeight,large:el.matches('.hero-product,.video-panel,.contact-card'),side:el.closest('.auto')?-1:i%2?1:-1}
+    const card=el.matches(cardSelector)
+    let column=0, side=i%2?1:-1
+    if(card&&el.parentElement){
+     const parent=el.parentElement
+     const row=rows.get(parent)??new Map<number,number>()
+     column=row.get(top)??0
+     row.set(top,column+1)
+     rows.set(parent,row)
+     side=Array.prototype.indexOf.call(parent.children,el)%2===0?-1:1
+    }
+    return {el,top,height:el.offsetHeight,card,column,side,small:el.matches('.feature'),video:el.querySelector('video'),progress:NaN}
    })
   }
   let items=measure()
-  function render(){
+  function render(now:number){
    frame=0
-   const y=window.scrollY,h=innerHeight,remaining=Math.max(0,document.documentElement.scrollHeight-y-h),amount=reduced.matches?.22:1
-   for(const {el,top,height,large,side} of items){
+   const y=window.scrollY,h=innerHeight,remaining=Math.max(0,document.documentElement.scrollHeight-y-h)
+   const mobile=innerWidth<=850
+   const blend=1-Math.exp(-(now-lastFrame)/48)
+   lastFrame=now
+   for(const item of items){
+    const {el,top,height,card,column,side,small,video}=item
     const offset=top-y
-    if(offset>h+80||offset+height< -80)continue
-    const enter=(1-ease(h-offset,0,Math.min(h*.52,height*.7+120)))*ease(remaining,0,145)
-    const exit=1-ease(offset+height,45,Math.min(h*.36,height*.65+45))
-    const progress=enter-exit
-    const strength=Math.abs(progress)
-    if(strength<.001&&!el.style.transform)continue
-    const video=large?el.querySelector('video'):null
-    const fixed=el.matches(':focus-within')||(video&&!video.paused)
-    if(fixed||strength<.001){
-     el.style.removeProperty('transform')
-     el.style.removeProperty('opacity')
+    if(offset>h+100||offset+height< -100){
+     item.progress=NaN
      continue
     }
-    const tilt=progress*side*(large?29:12)*amount
-    const rise=progress*(large?58:32)*amount
-    const scale=1-strength*(large?.13:.06)*amount
-    el.style.transform='perspective(1100px) translate3d(0,'+rise+'px,0) rotateY('+tilt+'deg) rotateX('+progress*7*amount+'deg) scale('+scale+')'
-    el.style.opacity=String(1-strength*(reduced.matches?.25:.64))
+    const fixed=el.matches(':focus-within')||(video&&!video.paused)
+    const stagger=card&&!reduced.matches?Math.min(64,h*.072)*column:0
+    const range=card?Math.min(h*.46,small?215:height*.58+95):Math.min(h*.32,height*.6+80)
+    const enter=(1-ease(h-offset,stagger,stagger+range))*ease(remaining,0,150)
+    // Leave tall cards readable down to their last button.
+    const exit=1-ease(offset+height,42,Math.min(h*.23,height*.52+65))
+    const target=fixed?0:enter-exit
+    const delta=target-item.progress
+    if(!card||fixed||reduced.matches||!Number.isFinite(delta)||Math.abs(delta)>.48||Math.abs(delta)<.003){
+     item.progress=target
+    }else{
+     item.progress+=delta*blend
+     schedule()
+    }
+    const progress=item.progress
+    const strength=Math.abs(progress)
+    if(strength<.001){
+     if(el.style.transform||el.style.opacity){
+      el.style.removeProperty('transform')
+      el.style.removeProperty('opacity')
+     }
+     continue
+    }
+    const motion=reduced.matches?0:progress
+    const angle=card?(small?24:32):8
+    const x=card?side*motion*(mobile?32:54):0
+    const rise=motion*(card?(small?50:76):24)
+    const depth=card?(small?95:150):30
+    el.style.transform='perspective(1050px) translate3d('+x+'px,'+rise+'px,'+(-Math.abs(motion)*depth)+'px) rotateY('+(-side*motion*angle)+'deg) rotateX('+(motion*(card?14:4))+'deg) rotateZ('+(card?side*motion*3:0)+'deg)'
+    el.style.opacity=String(1-strength*(reduced.matches?.22:card?1:.52))
    }
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(render)}
@@ -152,6 +184,8 @@ export default function Cinema(){
   if(plans)changes.observe(plans,{childList:true})
   window.addEventListener('scroll',schedule,{passive:true})
   window.addEventListener('resize',refresh)
+  document.addEventListener('play',schedule,true)
+  document.addEventListener('pause',schedule,true)
   document.addEventListener('focusin',schedule)
   document.addEventListener('focusout',schedule)
   reduced.addEventListener('change',schedule)
@@ -162,6 +196,8 @@ export default function Cinema(){
    changes.disconnect()
    window.removeEventListener('scroll',schedule)
    window.removeEventListener('resize',refresh)
+   document.removeEventListener('play',schedule,true)
+   document.removeEventListener('pause',schedule,true)
    document.removeEventListener('focusin',schedule)
    document.removeEventListener('focusout',schedule)
    reduced.removeEventListener('change',schedule)
