@@ -1,12 +1,12 @@
 .cinema {
-  overflow: clip;
+  overflow:visible;
   background:radial-gradient(ellipse 48% 36% at 76% 26%,#bedfff,transparent),linear-gradient(110deg,#fff,#edf6ff);
   color:#081e42;
   font:16px Arial,sans-serif;
   --accent:#065cf1;
 }
-.cinema:not(.paused)::after{content:'';display:block;height:118svh}
-.cinema .stage{position:sticky;top:0;width:min(88%,1440px);margin:auto;display:flex;align-items:center;min-height:100svh;perspective:1300px;perspective-origin:78% 50%;padding:100px 0 84px}
+.cinema:not(.paused)::after{content:'';display:block;height:118vh;height:118svh}
+.cinema .stage{position:sticky;top:0;width:min(88%,1440px);margin:auto;display:flex;align-items:center;min-height:100vh;min-height:100svh;perspective:1300px;perspective-origin:78% 50%;padding:100px 0 84px}
 .cinema .copy{position:relative;z-index:2;width:55%}
 .cinema .tag,.cinema .hint{display:flex;align-items:center;gap:12px;font:600 12px Arial;letter-spacing:2px;text-transform:uppercase;color:var(--accent)}
 .cinema .tag:before{content:'';width:28px;height:2px;background:currentColor}
@@ -52,12 +52,38 @@
  .cinema .cta{height:49px}
  .cinema .motion{right:auto;left:0;bottom:5%}
  .cinema .hint{display:none}
- .cinema:not(.paused)::after{height:90svh}
+ .cinema:not(.paused)::after{height:105vh;height:105svh}
  .cinema .signature{top:72%}
 }
-@media(max-height:640px),(prefers-reduced-motion:reduce){
- .cinema:not(.paused)::after{display:none}
- .cinema .stage{position:relative}
+/* The scroll path stays active even when the browser toolbar reduces the viewport. */
+.cinema .stage {position:-webkit-sticky;position:sticky}
+.cinema .art,.cinema .stack,.cinema .layer {-webkit-transform-style:preserve-3d}
+.cinema .art {flex-shrink:0}
+.cinema .hint{pointer-events:none}
+@media(max-width:850px){
+ .cinema .stage{padding:78px 0 48px;gap:4px}
+ .cinema .art{width:78%;width:min(86%,40svh,390px)}
+ .cinema .hint{display:flex;left:52px;bottom:calc(5% + 10px);font-size:9px;letter-spacing:1px;gap:6px}
+ .cinema .hint u{height:20px;width:14px}
+ .cinema .signature{top:74%}
+}
+@media(max-height:740px) and (max-width:850px){
+ .cinema h1{font-size:min(11vw,44px);margin:10px 0}
+ .cinema p{font-size:15px;line-height:1.35;margin-bottom:12px}
+ .cinema .cta{height:40px}
+ .cinema .art{width:min(72%,36svh,280px)}
+ .cinema .motion{bottom:10px}
+ .cinema .hint{bottom:21px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .cinema .stage{flex-direction:row;min-height:100svh;padding:76px 0 42px}
+ .cinema .copy{width:56%}
+ .cinema .art{position:absolute;right:1%;width:min(40%,62svh)}
+ .cinema h1{font-size:min(6vw,36px);margin:8px 0}
+ .cinema .tag,.cinema .hint{display:none}
+ .cinema .motion{left:auto;right:10%;bottom:8px}
+ .cinema .signature{top:78%;font-size:20px}
+ .cinema .signature small{font-size:9px}
 }
 /* Keep the full stage inside the viewport below the sticky navigation. */
 .cinema {margin-top:-77px}
@@ -68,7 +94,8 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 /* Keep scrolling independent of hover transitions. */
 .hero-product {transition-property:border-color,box-shadow}
-#conteudo,.site-footer {overflow-x:clip}
+#solucoes,#videos,#planos,#contato,.site-footer {overflow-x:clip}
+body{overflow-x:clip}
 @media(prefers-reduced-motion:reduce){
  .cinema:not(.paused) .top:after{animation:soft-light 3s ease-in-out infinite alternate}
  @keyframes soft-light{from{opacity:.04}to{opacity:.8}}

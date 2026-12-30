@@ -20,7 +20,8 @@ export default function Cinema(){
   const gentle=matchMedia('(prefers-reduced-motion:reduce)')
   const mobile=matchMedia('(max-width:850px)')
   let frame=0, last=0, camera=0, px=0,py=0,tx=0,ty=0
-  const start=performance.now()
+  let start:number|undefined
+  const landscape=matchMedia('(max-height:520px) and (orientation:landscape)')
   function update(){if(!frame)frame=requestAnimationFrame(draw)}
   function pointer(e:PointerEvent){
    if(e.pointerType!=='mouse'||gentle.matches)return
@@ -32,44 +33,56 @@ export default function Cinema(){
    const rect=scene.getBoundingClientRect()
    if(rect.bottom<=0||rect.top>innerHeight){last=0;return}
    const w=stack.offsetWidth, width=art.offsetWidth, span=rect.height-stage.offsetHeight
-   const target=span>0?clamp(-rect.top/span):0
+   const target=!paused&&span>2?clamp(-rect.top/span):0
+   const phone=mobile.matches||landscape.matches
+   // Centre the orbit on the viewport even when Safari changes toolbar height.
+   const centreX=stage.clientWidth/2-art.offsetLeft-width/2
+   const centreY=Math.min(innerHeight,stage.offsetHeight)*.48-art.offsetTop-art.offsetHeight/2
+   start??=now
    const dt=Math.max(0,now-last)
    const lag=(target-camera)*Math.exp(-dt/40)
    camera=(!last||gentle.matches||Math.abs(lag)>.35)?target:target-Math.max(-.06,Math.min(.06,lag))
    last=now
    const time=Math.max(0,(now-start)/1000)
    const orbit=ease(camera,0,.56), dive=ease(camera,.5,1), leave=ease(camera,.01,.32)
-   const intro=paused?1:gentle.matches?.96+.04*ease(time,0,1.2):1-Math.pow(1-clamp(time/1.9),4)
+   const intro=paused?1:ease(time,0,phone?2.35:1.9)
+   const entrance=(1-intro)*(1-ease(camera,0,.28))*(gentle.matches?.13:1)
+   const zoom=phone&&!paused&&!gentle.matches?Math.sin(intro*Math.PI)*(1-orbit):0
    const drift=paused?0:Math.sin(time*1.32)*(gentle.matches?.10:1)
    const sway=paused||gentle.matches?0:Math.sin(time*.92)
-   const fit=mobile.matches?1:Math.min(1,innerHeight*.64/width)
+   const fit=phone?1:Math.min(1,innerHeight*.64/width)
    px+=(tx-px)*.08
    py+=(ty-py)*.08
-   const gap=w*(.22+.19*orbit-.33*dive+.068*drift+.38*(1-intro))
+   const gap=w*(.22+.19*orbit-.33*dive+.068*drift+.28*entrance+.11*zoom)
    upper.style.transform='translateZ('+gap+'px)'
    lower.style.transform='translateZ('+(-gap)+'px)'
-   const pitch=55+12*orbit-67*dive-29*(1-intro)+(py+drift*7)*(1-dive)
-   const roll=-40+68*orbit-68*dive-64*(1-intro)+(px+sway*15)*(1-dive)
+   const pitch=55+12*orbit-67*dive-31*entrance+(py+drift*7)*(1-dive)
+   const roll=-40+68*orbit-68*dive-(phone?106:64)*entrance+(px+sway*15)*(1-dive)
    stack.style.transform='rotateX('+pitch+'deg) rotateZ('+roll+'deg)'
    const arc=(paused||gentle.matches?0:time*7)+orbit*47
    rings[0].style.transform='rotate('+(-24+arc)+'deg)'
    rings[1].style.transform='rotate('+(27-arc)+'deg)'
-   const scale=1+(fit-.81)*orbit+.68*Math.sin(dive*Math.PI)-.27*dive-.36*(1-intro)
-   art.style.transform='translate3d('+(mobile.matches?0:-53.85*orbit)+'%, '+((mobile.matches?-67:0)*orbit+drift*2.7+14*(1-intro))+'%,0) scale('+scale+')'
+   const scale=1+(fit-.81)*orbit+.68*Math.sin(dive*Math.PI)-.27*dive-.36*entrance+.22*zoom
+   art.style.transform='translate3d('+(centreX*orbit)+'px, '+(centreY*orbit+width*(drift*.027+.08*entrance))+'px,0) scale('+scale+')'
    name.style.opacity=String(ease(camera,.78,1))
-   copy.style.transform='translate3d('+(-32*leave)+'%, '+(20*(1-intro)-80*leave)+'px,0)'
-   copy.style.opacity=String((1-leave)*(.4+.6*intro))
+   copy.style.transform='translate3d('+(-32*leave)+'%, '+(20*entrance-80*leave)+'px,0)'
+   copy.style.opacity=String((1-leave)*(1-.55*entrance))
    copy.style.visibility=leave>=1?'hidden':''
    hint.style.opacity=String(1-leave)
    if(!paused)update()
   }
+  function resume(){last=0;start=undefined;update()}
   update()
+  window.addEventListener('pageshow',resume)
+  window.visualViewport?.addEventListener('resize',update)
   window.addEventListener('resize',update)
   window.addEventListener('scroll',update,{passive:true})
   window.addEventListener('pointermove',pointer)
   gentle.addEventListener('change',update)
   return ()=>{
    cancelAnimationFrame(frame)
+   window.removeEventListener('pageshow',resume)
+   window.visualViewport?.removeEventListener('resize',update)
    window.removeEventListener('resize',update)
    window.removeEventListener('scroll',update)
    window.removeEventListener('pointermove',pointer)
@@ -94,7 +107,7 @@ export default function Cinema(){
   let items=measure()
   function render(){
    frame=0
-   const y=window.scrollY,h=innerHeight,remaining=Math.max(0,document.documentElement.scrollHeight-y-h),amount=reduced.matches?0:1
+   const y=window.scrollY,h=innerHeight,remaining=Math.max(0,document.documentElement.scrollHeight-y-h),amount=reduced.matches?.22:1
    for(const {el,top,height,large,side} of items){
     const offset=top-y
     if(offset>h+80||offset+height< -80)continue
@@ -113,7 +126,7 @@ export default function Cinema(){
     const rise=progress*(large?58:32)*amount
     const scale=1-strength*(large?.13:.06)*amount
     el.style.transform='perspective(1100px) translate3d(0,'+rise+'px,0) rotateY('+tilt+'deg) rotateX('+progress*7*amount+'deg) scale('+scale+')'
-    el.style.opacity=String(1-strength*(amount?.64:.25))
+    el.style.opacity=String(1-strength*(reduced.matches?.25:.64))
    }
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(render)}
